@@ -1,0 +1,1 @@
+kargs = ["rd.driver.blacklist=nouveau,nova_core", "modprobe.blacklist=nouveau,nova_core", "nvidia-drm.modeset=1", "nvidia-drm.fbdev=1"]

@@ -1,0 +1,10 @@
+[Unit]
+Description=Per-boot workstation setup (groups, SSH config for asdf)
+After=systemd-sysusers.service systemd-tmpfiles-setup.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/workstation-setup
+
+[Install]
+WantedBy=multi-user.target

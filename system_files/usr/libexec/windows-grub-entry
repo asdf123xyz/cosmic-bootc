@@ -1,0 +1,34 @@
+#!/usr/bin/bash
+# Adds a "Windows" entry to the GRUB menu. Fedora Atomic doesn't run os-prober,
+# but its static grub.cfg sources /boot/grub2/user.cfg. Our block is appended
+# between markers (user.cfg may also hold a GRUB password, which we keep), and
+# rewritten if the ESP's UUID ever changes.
+set -euo pipefail
+CFG=/boot/grub2/user.cfg
+EFI=/EFI/Microsoft/Boot/bootmgfw.efi
+[[ -f "/boot/efi$EFI" ]] || exit 0
+uuid="$(lsblk -no UUID "$(findmnt -no SOURCE /boot/efi)")"
+[[ -n "$uuid" ]] || exit 1
+
+block="### BEGIN cosmic-bootc windows ###
+menuentry 'Windows' --id=windows {
+  insmod part_gpt
+  insmod fat
+  insmod chain
+  search --no-floppy --fs-uuid --set=root $uuid
+  chainloader $EFI
+}
+### END cosmic-bootc windows ###"
+
+current="$(sed -n '/### BEGIN cosmic-bootc windows ###/,/### END cosmic-bootc windows ###/p' "$CFG" 2>/dev/null || true)"
+[[ "$current" == "$block" ]] && exit 0
+
+remount=0
+if findmnt -no OPTIONS /boot | grep -qw ro; then mount -o remount,rw /boot; remount=1; fi
+trap '[[ $remount == 1 ]] && mount -o remount,ro /boot' EXIT
+
+tmp="$(mktemp)"
+[[ -f "$CFG" ]] && sed '/### BEGIN cosmic-bootc windows ###/,/### END cosmic-bootc windows ###/d' "$CFG" > "$tmp"
+printf '%s\n' "$block" >> "$tmp"
+install -m 0600 "$tmp" "$CFG"
+rm -f "$tmp"

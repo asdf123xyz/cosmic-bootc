@@ -1,0 +1,5 @@
+# Keep the Secure Boot private key out of the build context and image.
+keys/*.priv
+*.priv
+output/
+.git/

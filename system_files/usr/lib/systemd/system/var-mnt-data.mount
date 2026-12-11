@@ -1,0 +1,9 @@
+[Unit]
+Description=Shared Windows/Linux data partition (games, models, audio)
+
+[Mount]
+What=/dev/disk/by-label/DATA
+Where=/var/mnt/data
+Type=ntfs3
+Options=uid=1000,gid=1000,umask=0022,windows_names,prealloc,noatime
+TimeoutSec=30

@@ -1,0 +1,4 @@
+# Fedora's kernel is built with PREEMPT_DYNAMIC: this switches it to full
+# preemption with threaded IRQs, which is most of what a separate RT kernel
+# buys for audio, without losing NVIDIA support.
+kargs = ["preempt=full", "threadirqs"]

@@ -1,0 +1,40 @@
+#!/usr/bin/bash
+# Idempotent, runs every boot. Does nothing until user "asdf" exists.
+set -euo pipefail
+USER_NAME=asdf
+id "$USER_NAME" &>/dev/null || exit 0
+HOME_DIR="$(getent passwd "$USER_NAME" | cut -d: -f6)"
+
+# On image-based Fedora, package groups live in /usr/lib/group and usermod
+# can't add a user to them. Copy each group into /etc/group first.
+for g in wheel audio video render kvm libvirt; do
+  grep -q "^${g}:" /etc/group || grep "^${g}:" /usr/lib/group >> /etc/group || continue
+  id -nG "$USER_NAME" | tr ' ' '\n' | grep -qx "$g" || usermod -aG "$g" "$USER_NAME"
+done
+
+# Magnitude: share only the model folder with Windows. The rest of
+# ~/.magnitude (Linux CLI binaries, config.json with Linux paths) must stay
+# on Linux, so the whole folder is not linked.
+MAG_SHARED_DIRS=(models)
+install -d -o "$USER_NAME" -g "$USER_NAME" "$HOME_DIR/.magnitude"
+for d in "${MAG_SHARED_DIRS[@]}"; do
+  link="$HOME_DIR/.magnitude/$d"
+  if [[ ! -e "$link" && ! -L "$link" ]]; then
+    ln -s "/var/mnt/data/ai/magnitude/$d" "$link"
+    chown -h "$USER_NAME:$USER_NAME" "$link"
+  fi
+done
+
+# SSH: client config (1Password agent) and authorized public keys.
+install -d -m 0700 -o "$USER_NAME" -g "$USER_NAME" "$HOME_DIR/.ssh"
+if [[ ! -e "$HOME_DIR/.ssh/config" ]]; then
+  install -m 0600 -o "$USER_NAME" -g "$USER_NAME" /usr/share/workstation/ssh/config "$HOME_DIR/.ssh/config"
+fi
+auth=/usr/share/workstation/ssh/authorized_keys
+dest="$HOME_DIR/.ssh/authorized_keys"
+if grep -q '^ssh-' "$auth" 2>/dev/null; then
+  touch "$dest"; chown "$USER_NAME:$USER_NAME" "$dest"; chmod 0600 "$dest"
+  grep '^ssh-' "$auth" | while read -r key; do
+    grep -qxF "$key" "$dest" || echo "$key" >> "$dest"
+  done
+fi

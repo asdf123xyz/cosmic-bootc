@@ -1,0 +1,4 @@
+# Private keys live in 1Password, not on disk. Turn on
+# Settings > Developer > "Use the SSH agent" in 1Password.
+Host *
+    IdentityAgent ~/.1password/agent.sock

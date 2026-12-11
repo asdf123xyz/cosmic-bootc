@@ -1,0 +1,9 @@
+# Apps installed from Flathub on first boot (and re-checked each boot).
+# Removing a line here does not uninstall the app.
+com.valvesoftware.Steam
+com.discordapp.Discord
+com.slack.Slack
+org.audacityteam.Audacity
+net.davidotek.pupgui2          # ProtonUp-Qt: install GE-Proton etc.
+org.rncbc.qpwgraph             # PipeWire patchbay for audio routing
+com.github.tchx84.Flatseal     # Flatpak permissions editor

@@ -1,0 +1,2 @@
+# Passwordless sudo for the main user.
+asdf ALL=(ALL) NOPASSWD: ALL

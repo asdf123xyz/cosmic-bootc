@@ -1,0 +1,11 @@
+[Unit]
+Description=Stage OS updates daily
+
+[Timer]
+OnBootSec=30min
+OnUnitInactiveSec=1d
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
