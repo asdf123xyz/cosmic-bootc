@@ -1,0 +1,16 @@
+[Unit]
+Description=Create the "dev" distrobox (editors and compilers) on first login
+ConditionPathExists=!%h/.local/state/cosmic-bootc/dev-container-created
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/distrobox assemble create --file /usr/share/workstation/distrobox.ini
+ExecStartPost=/usr/bin/mkdir -p %h/.local/state/cosmic-bootc
+ExecStartPost=/usr/bin/touch %h/.local/state/cosmic-bootc/dev-container-created
+# Retry if the network isn't up yet on first login.
+Restart=on-failure
+RestartSec=60
+TimeoutStartSec=30min
+
+[Install]
+WantedBy=default.target

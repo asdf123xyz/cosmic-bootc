@@ -1,0 +1,6 @@
+#!/usr/bin/bash
+# Recreate the "dev" distrobox from the newest image. Your home folder
+# (projects, ~/.cargo, dotfiles) is untouched; packages you installed by hand
+# inside the container are lost, so add lasting ones to toolbox/packages.txt.
+set -euo pipefail
+exec distrobox assemble create --replace --file /usr/share/workstation/distrobox.ini

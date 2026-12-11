@@ -1,0 +1,12 @@
+# The "dev" container: editors, compilers and language tooling, kept out of
+# the host OS image. Used with distrobox, which shares your home folder,
+# so projects, ~/.cargo, ~/.rustup and dotfiles are the same inside and out.
+ARG FEDORA_VERSION=45
+FROM registry.fedoraproject.org/fedora-toolbox:${FEDORA_VERSION}
+
+COPY toolbox/vscode.repo /etc/yum.repos.d/vscode.repo
+COPY toolbox/packages.txt /tmp/packages.txt
+
+RUN dnf -y install $(sed 's/#.*//' /tmp/packages.txt) \
+ && dnf clean all \
+ && rm -f /tmp/packages.txt

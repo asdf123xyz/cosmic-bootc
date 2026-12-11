@@ -1,0 +1,31 @@
+# Editors
+code
+emacs
+vim-enhanced
+
+# C / C++
+gcc
+gcc-c++
+clang
+clang-tools-extra
+lldb
+gdb
+make
+cmake
+ninja-build
+pkgconf
+openssl-devel
+
+# Rust (toolchains install into ~/.rustup via `rustup default stable`)
+rustup
+
+# Python
+python3
+python3-devel
+uv
+
+# General
+git
+git-lfs
+just
+jq

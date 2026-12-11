@@ -19,11 +19,11 @@ container, so the core stays small and updates stay safe.
 | Real-time audio | Image: `preempt=full threadirqs`, rtprio limits, PipeWire small-buffer config | Fedora's kernel switches to full preemption at boot. A separate RT kernel would break the NVIDIA module and buys little more |
 | Full ffmpeg codecs | Image (RPM Fusion) | |
 | 1Password app + CLI | Image (1Password repo) | The Flatpak can't do browser integration or the SSH agent well |
-| VS Code | Image (Microsoft repo) | The Flatpak's sandbox breaks terminals, SDKs and dev containers |
-| Emacs, Vim, git, gcc/g++, clang, make, cmake, gdb, uv, rustup, just | Image | Small, and needed outside containers |
+| VS Code, Emacs, gcc/g++, clang, gdb, lldb, make, cmake, ninja, rustup, uv, just | **`dev` distrobox** (see below) | Keeps the host image small; the dev tools update on their own image |
+| git, Vim | Image | Needed on the host for recovery and quick edits |
 | Rust CLI tools: ripgrep, fd, bat, eza, zoxide, delta, hyperfine, tokei, procs, sd, tealdeer, plus jaq, csvlens, dust, bottom, dua, atuin, starship where Fedora packages them | Image | Tiny binaries. Any Fedora doesn't package: `cargo binstall` in your home |
 | rclone + iCloud Drive mount unit | Image | See "iCloud" below |
-| Rust toolchain itself | Home (`rustup default stable`) | Updates on its own schedule, no image rebuild |
+| Rust toolchain itself | Home (`rustup default stable` inside `dev`) | Updates on its own schedule, no image rebuild |
 | libvirt/QEMU, virt-manager, Podman, Distrobox | Image | System services |
 | Steam, Discord, Slack, Audacity, ProtonUp-Qt, qpwgraph, Flatseal | Flatpak (installed on first boot) | Sandboxed, update independently. Steam as a Flatpak keeps ~1 GB of 32-bit libraries out of the image |
 | Claude desktop | Per user | Anthropic's Linux beta ships only as a .deb so far. Use the community `claude-desktop-rpm` script (installs to ~/.local, works on Atomic) |
@@ -37,8 +37,31 @@ container, so the core stays small and updates stay safe.
 - `build_files/build-nvidia-kmod.sh`, `build_files/build.sh`: the build steps.
 - `system_files/`: copied onto `/`: repo files, kernel args (`usr/lib/bootc/kargs.d`), sudoers, audio limits, systemd units, first-boot scripts.
 - `system_files/usr/share/workstation/flatpaks.list`: the Flatpak app list.
-- `.github/workflows/build.yml`: daily build, push to GHCR, keyless cosign signature.
+- `.github/workflows/build.yml`: daily build of both images, push to GHCR, keyless cosign signature.
+- `toolbox/`: the `dev` distrobox image (`Containerfile`, `packages.txt`).
 - `Justfile`: `just build`, `just mok-gen`, `just iso`.
+
+## The `dev` container
+
+Editors and compilers live in a [distrobox](https://distrobox.it) called
+`dev`, built from `toolbox/Containerfile` by the same CI workflow and
+published as `ghcr.io/asdf123xyz/cosmic-dev`.
+
+- **Created automatically** on your first login (`dev-container.service`, a
+  user unit). The first pull takes a few minutes. Check progress with
+  `journalctl --user -u dev-container -f`.
+- **VS Code and Emacs** are exported to the app menu, so they launch like
+  normal apps but run inside `dev`. `distrobox enter dev` gives you a shell.
+- **Your home folder is shared**, so projects, `~/.cargo`, `~/.rustup`, uv's
+  cache and dotfiles are the same inside and outside. The 1Password SSH agent
+  works inside too, since its socket is in your home.
+- **The GPU is available inside** (`nvidia=true`), for CUDA builds.
+- **To add a tool for good**, add it to `toolbox/packages.txt`. A quick
+  `sudo dnf install` inside `dev` works too, but is lost on the next update.
+- **Update** with `dev-update`, which recreates `dev` from the newest image.
+  Your home folder is untouched.
+- **Podman from inside `dev`**: run `distrobox-host-exec podman ...`, or point
+  VS Code's Dev Containers "Docker Path" at a wrapper that does.
 
 ## The user, sudo, SSH
 

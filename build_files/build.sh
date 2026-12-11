@@ -8,6 +8,7 @@ FEDORA="$(rpm -E %fedora)"
 ### Repos #####################################################################
 # RPM Fusion (free + nonfree). VS Code, 1Password and the NVIDIA container
 # toolkit repos are .repo files in system_files/etc/yum.repos.d.
+# (VS Code's repo is only used by the dev container, toolbox/.)
 dnf -y install \
   "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-${FEDORA}.noarch.rpm" \
   "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-${FEDORA}.noarch.rpm"
@@ -46,11 +47,11 @@ chmod 2755 /usr/lib/1Password/1Password-BrowserSupport
 chmod 4755 /usr/lib/1Password/chrome-sandbox
 rm -rf /var/opt
 
-### Desktop, dev, virtualization, audio ########################################
+### Base tools, virtualization, audio ########################################
+# Editors and compilers live in the "dev" distrobox (toolbox/), not here.
+# git and vim stay on the host for recovery and quick edits.
 dnf -y install --setopt=install_weak_deps=False \
-  code emacs vim-enhanced \
-  git git-lfs gcc gcc-c++ clang clang-tools-extra make cmake ninja-build gdb \
-  rustup uv just \
+  vim-enhanced git git-lfs \
   qemu-kvm libvirt-daemon-kvm libvirt-daemon-config-network virt-install virt-manager \
   edk2-ovmf swtpm \
   distrobox podman-compose \
@@ -99,11 +100,12 @@ curl -fsSL -o /usr/lib/udev/rules.d/60-steam-vr.rules \
 
 ### Permissions and services ##################################################
 chmod 0440 /etc/sudoers.d/90-asdf
-chmod 0755 /usr/libexec/workstation-setup /usr/libexec/workstation-flatpaks /usr/libexec/windows-grub-entry
+chmod 0755 /usr/bin/dev-update /usr/libexec/workstation-setup /usr/libexec/workstation-flatpaks /usr/libexec/windows-grub-entry
 
 systemctl enable workstation-setup.service workstation-flatpaks.service windows-grub-entry.service
 systemctl enable var-mnt-data.automount
 systemctl enable bootc-stage-updates.timer
+systemctl --global enable dev-container.service
 # The stock timer stages AND reboots. On a desktop we only stage; the update
 # applies on the next reboot you choose.
 systemctl disable bootc-fetch-apply-updates.timer 2>/dev/null || true

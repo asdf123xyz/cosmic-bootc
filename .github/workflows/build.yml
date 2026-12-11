@@ -1,4 +1,4 @@
-name: build-image
+name: build-images
 
 on:
   push:
@@ -14,15 +14,25 @@ concurrency:
 
 env:
   FEDORA_VERSION: "45"
-  IMAGE: ghcr.io/${{ github.repository_owner }}/cosmic-bootc
+  REGISTRY: ghcr.io/${{ github.repository_owner }}
 
 jobs:
   build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: cosmic-bootc      # the host OS image
+            containerfile: Containerfile
+          - name: cosmic-dev        # the "dev" distrobox
+            containerfile: toolbox/Containerfile
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: write
       id-token: write   # keyless cosign signing
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}
     steps:
       - uses: actions/checkout@v5
 
@@ -36,13 +46,14 @@ jobs:
           MOK_PRIVATE_KEY: ${{ secrets.MOK_PRIVATE_KEY }}
         run: |
           secret=()
-          if [[ -n "$MOK_PRIVATE_KEY" ]]; then
+          if [[ -n "$MOK_PRIVATE_KEY" && "${{ matrix.name }}" == cosmic-bootc ]]; then
             umask 077
             printf '%s\n' "$MOK_PRIVATE_KEY" > "$RUNNER_TEMP/mok.priv"
             secret=(--secret "id=mok_key,src=$RUNNER_TEMP/mok.priv")
           fi
           podman build "${secret[@]}" \
             --build-arg FEDORA_VERSION="$FEDORA_VERSION" \
+            -f "${{ matrix.containerfile }}" \
             -t "$IMAGE:latest" .
           rm -f "$RUNNER_TEMP/mok.priv"
 
