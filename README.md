@@ -21,7 +21,7 @@ container, so the core stays small and updates stay safe.
 | 1Password app + CLI | Image (1Password repo) | The Flatpak can't do browser integration or the SSH agent well |
 | VS Code, Emacs, gcc/g++, clang, gdb, lldb, make, cmake, ninja, rustup, uv, just | **`dev` distrobox** (see below) | Keeps the host image small; the dev tools update on their own image |
 | git, Vim | Image | Needed on the host for recovery and quick edits |
-| Rust CLI tools: ripgrep, fd, bat, eza, zoxide, delta, hyperfine, tokei, procs, sd, tealdeer, plus jaq, csvlens, dust, bottom, dua, atuin, starship where Fedora packages them | Image | Tiny binaries. Any Fedora doesn't package: `cargo binstall` in your home |
+| Rust CLI tools: ripgrep, fd, bat, eza, zoxide, delta, hyperfine, tokei, dust, dua, atuin (Fedora packages); jaq, csvlens, bottom, starship, tealdeer (official GitHub releases, refreshed each build) | Image | Tiny binaries. procs and sd aren't packaged: `cargo binstall` them in your home if wanted |
 | rclone + iCloud Drive mount unit | Image | See "iCloud" below |
 | Rust toolchain itself | Home (`rustup default stable` inside `dev`) | Updates on its own schedule, no image rebuild |
 | libvirt/QEMU, virt-manager, Podman, Distrobox | Image | System services |

@@ -59,18 +59,28 @@ dnf -y install --setopt=install_weak_deps=False \
   pipewire-jack-audio-connection-kit
 
 ### Rust CLI tools ############################################################
-# Small single binaries, so they live in the image.
+# Small single binaries, so they live in the image. Fedora packages most;
+# the rest come from each project's official GitHub release (latest).
 dnf -y install --setopt=install_weak_deps=False \
-  ripgrep fd-find bat eza zoxide git-delta hyperfine tokei
-# Not every tool is packaged for every Fedora release. These are installed when
-# available; the build log lists any that were skipped. Missing ones can be
-# installed per user with `cargo binstall <name>`.
-dnf -y install --setopt=install_weak_deps=False --skip-unavailable \
-  jaq csvlens du-dust bottom dua-cli atuin starship procs sd tealdeer \
-  2>&1 | tee /tmp/rust-tools.log
-for p in jaq csvlens du-dust bottom dua-cli atuin starship procs sd tealdeer; do
-  rpm -q "$p" >/dev/null || echo "NOTE: $p not available in Fedora $FEDORA repos, skipped"
-done
+  ripgrep fd-find bat eza zoxide git-delta hyperfine tokei du-dust dua-cli atuin
+
+gh_release() {  # repo asset member-in-archive installed-name
+  local url="https://github.com/$1/releases/latest/download/$2" tmp
+  tmp="$(mktemp -d)"
+  curl -fsSL -o "$tmp/asset" "$url"
+  case "$2" in
+    *.tar.gz|*.tar.xz) tar -xf "$tmp/asset" -C "$tmp"; install -m0755 "$tmp/$3" "/usr/bin/$4" ;;
+    *)                 install -m0755 "$tmp/asset" "/usr/bin/$4" ;;
+  esac
+  rm -rf "$tmp"
+}
+gh_release 01mf02/jaq          jaq-x86_64-unknown-linux-musl                 -                                  jaq
+gh_release YS-L/csvlens        csvlens-x86_64-unknown-linux-gnu.tar.xz       csvlens-x86_64-unknown-linux-gnu/csvlens csvlens
+gh_release ClementTsang/bottom bottom_x86_64-unknown-linux-musl.tar.gz       btm                                btm
+gh_release starship/starship   starship-x86_64-unknown-linux-musl.tar.gz     starship                           starship
+gh_release tealdeer-rs/tealdeer tealdeer-linux-x86_64-musl                   -                                  tldr
+# Not packaged and no stable release URL: install per user with
+# `cargo binstall procs sd` if wanted.
 
 ### iCloud Drive (rclone) #####################################################
 # rclone's iclouddrive backend; see usr/lib/systemd/user/rclone-icloud.service.
@@ -119,4 +129,6 @@ systemctl disable bootc-fetch-apply-updates.timer 2>/dev/null || true
 
 ### Clean up ##################################################################
 dnf clean all
-rm -rf /var/cache/* /var/log/* /tmp/*
+rm -rf /var/cache/* /var/log/*
+# /tmp/kmod is a read-only bind mount; clear everything else in /tmp.
+find /tmp -mindepth 1 -maxdepth 1 ! -name kmod -exec rm -rf {} +
