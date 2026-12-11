@@ -25,7 +25,7 @@ container, so the core stays small and updates stay safe.
 | rclone + iCloud Drive mount unit | Image | See "iCloud" below |
 | Rust toolchain itself | Home (`rustup default stable` inside `dev`) | Updates on its own schedule, no image rebuild |
 | libvirt/QEMU, virt-manager, Podman, Distrobox | Image | System services |
-| Steam, Discord, Slack, Audacity, ProtonUp-Qt, qpwgraph, Flatseal | Flatpak (installed on first boot) | Sandboxed, update independently. Steam as a Flatpak keeps ~1 GB of 32-bit libraries out of the image |
+| Steam, Discord, Slack, Audacity, Chromium, ProtonUp-Qt, qpwgraph, Flatseal | Flatpak (installed on first boot) | Sandboxed, update independently. Steam as a Flatpak keeps ~1 GB of 32-bit libraries out of the image |
 | Claude desktop | Per user | Anthropic's Linux beta ships only as a .deb so far. Use the community `claude-desktop-rpm` script (installs to ~/.local, works on Atomic) |
 | ChatGPT desktop | Per user | OpenAI's RPM has no dnf repo. Run it from a Fedora Distrobox and `distrobox-export --app` it to the menu |
 | Magnitude (local AI) | Per user: `curl -fsSL https://magnitude.dev/install.sh \| sh` (CLI, no sudo, installs to `~/.magnitude`, updates itself) | Keeps the base small. Models are shared with Windows through `~/.magnitude/models` → `/var/mnt/data/ai/magnitude/models` |
@@ -62,6 +62,22 @@ published as `ghcr.io/asdf123xyz/cosmic-dev`.
   Your home folder is untouched.
 - **Podman from inside `dev`**: run `distrobox-host-exec podman ...`, or point
   VS Code's Dev Containers "Docker Path" at a wrapper that does.
+
+## USB serial devices
+
+USB serial adapters and dev boards (`/dev/ttyUSB*`, `/dev/ttyACM*`) work
+without sudo:
+
+- A udev rule gives whoever is logged in at the desktop access to them, and
+  `asdf` is also in the `dialout` group (for SSH sessions and tools that
+  check the group).
+- brltty's udev rules are masked so it can't grab CH340-style adapters.
+- **Web Serial in Chromium** works: the Chromium Flatpak gets `--device=all`
+  and read access to `/run/udev`. Open a page that uses Web Serial and pick
+  the port from the prompt.
+- If a board resets or disappears right after plugging in, ModemManager may be
+  probing it: `sudo systemctl mask --now ModemManager` if you have no
+  mobile-broadband modem.
 
 ## The user, sudo, SSH
 

@@ -7,7 +7,7 @@ HOME_DIR="$(getent passwd "$USER_NAME" | cut -d: -f6)"
 
 # On image-based Fedora, package groups live in /usr/lib/group and usermod
 # can't add a user to them. Copy each group into /etc/group first.
-for g in wheel audio video render kvm libvirt; do
+for g in wheel audio video render kvm libvirt dialout; do
   grep -q "^${g}:" /etc/group || grep "^${g}:" /usr/lib/group >> /etc/group || continue
   id -nG "$USER_NAME" | tr ' ' '\n' | grep -qx "$g" || usermod -aG "$g" "$USER_NAME"
 done

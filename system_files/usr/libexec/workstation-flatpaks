@@ -11,3 +11,5 @@ done
 # Let Steam and Audacity see the shared data partition.
 flatpak override --system --filesystem=/var/mnt/data com.valvesoftware.Steam
 flatpak override --system --filesystem=/var/mnt/data org.audacityteam.Audacity
+# Web Serial: Chromium needs the raw /dev nodes and udev's device database.
+flatpak override --system --device=all --filesystem=/run/udev:ro org.chromium.Chromium

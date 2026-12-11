@@ -6,4 +6,5 @@ com.slack.Slack
 org.audacityteam.Audacity
 net.davidotek.pupgui2          # ProtonUp-Qt: install GE-Proton etc.
 org.rncbc.qpwgraph             # PipeWire patchbay for audio routing
+org.chromium.Chromium
 com.github.tchx84.Flatseal     # Flatpak permissions editor

@@ -92,6 +92,13 @@ REPO
   dnf -y install wine yabridge
 fi
 
+# brltty (braille displays) claims common USB serial chips such as the CH340.
+# Mask its udev rules so those adapters stay usable as serial ports.
+mkdir -p /etc/udev/rules.d
+for r in /usr/lib/udev/rules.d/*brltty*.rules; do
+  [[ -e "$r" ]] && ln -sf /dev/null "/etc/udev/rules.d/$(basename "$r")"
+done
+
 # Steam controller / VR udev rules (needed because Steam runs as a Flatpak).
 curl -fsSL -o /usr/lib/udev/rules.d/60-steam-input.rules \
   https://raw.githubusercontent.com/ValveSoftware/steam-devices/master/60-steam-input.rules
