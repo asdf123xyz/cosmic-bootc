@@ -61,14 +61,14 @@ dnf -y install --setopt=install_weak_deps=False \
 ### Rust CLI tools ############################################################
 # Small single binaries, so they live in the image.
 dnf -y install --setopt=install_weak_deps=False \
-  ripgrep fd-find bat eza zoxide git-delta hyperfine tokei procs sd tealdeer
+  ripgrep fd-find bat eza zoxide git-delta hyperfine tokei
 # Not every tool is packaged for every Fedora release. These are installed when
 # available; the build log lists any that were skipped. Missing ones can be
 # installed per user with `cargo binstall <name>`.
 dnf -y install --setopt=install_weak_deps=False --skip-unavailable \
-  jaq csvlens du-dust bottom dua-cli atuin starship \
+  jaq csvlens du-dust bottom dua-cli atuin starship procs sd tealdeer \
   2>&1 | tee /tmp/rust-tools.log
-for p in jaq csvlens du-dust bottom dua-cli atuin starship; do
+for p in jaq csvlens du-dust bottom dua-cli atuin starship procs sd tealdeer; do
   rpm -q "$p" >/dev/null || echo "NOTE: $p not available in Fedora $FEDORA repos, skipped"
 done
 
