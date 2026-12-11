@@ -96,7 +96,7 @@ fi
 # Mask its udev rules so those adapters stay usable as serial ports.
 mkdir -p /etc/udev/rules.d
 for r in /usr/lib/udev/rules.d/*brltty*.rules; do
-  [[ -e "$r" ]] && ln -sf /dev/null "/etc/udev/rules.d/$(basename "$r")"
+  if [[ -e "$r" ]]; then ln -sf /dev/null "/etc/udev/rules.d/$(basename "$r")"; fi
 done
 
 # Steam controller / VR udev rules (needed because Steam runs as a Flatpak).
