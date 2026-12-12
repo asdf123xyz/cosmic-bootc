@@ -24,7 +24,7 @@ jobs:
         shell: bash -euo pipefail {0}
     steps:
       - name: Install tools
-        run: dnf -y install xorriso pykickstart curl git findutils util-linux
+        run: dnf -y install xorriso pykickstart curl git findutils util-linux diffutils
 
       - uses: actions/checkout@v5
 
