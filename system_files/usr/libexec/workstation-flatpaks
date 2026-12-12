@@ -10,6 +10,11 @@ done
 
 # Let Steam and Audacity see the shared data partition.
 flatpak override --system --filesystem=/var/mnt/data com.valvesoftware.Steam
+# Steam's containerised client only accepts "Add Drive" folders it can also
+# see under /run/host/root, which the Flatpak lacks without host-root access.
+# https://github.com/flathub/com.valvesoftware.Steam/issues/1592 (needs flatpak >= 1.17)
+flatpak override --system --filesystem=host-root:ro com.valvesoftware.Steam \
+  || echo "flatpak too old for host-root; Steam Add Drive may refuse folders"
 flatpak override --system --filesystem=/var/mnt/data org.audacityteam.Audacity
 # Web Serial: Chromium needs the raw /dev nodes and udev's device database.
 flatpak override --system --device=all --filesystem=/run/udev:ro org.chromium.Chromium
