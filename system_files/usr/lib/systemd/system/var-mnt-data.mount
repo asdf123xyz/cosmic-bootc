@@ -1,6 +1,5 @@
 [Unit]
 Description=Shared Windows/Linux data partition (games, models, audio)
-Documentation=file:///usr/share/workstation/README.md
 
 [Mount]
 # Created by 80-shared-data.rules for an NTFS partition labelled DATA (any case).
