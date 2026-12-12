@@ -94,7 +94,7 @@ jobs:
           done
           # The EFI partition and the UEFI El Torito image must be the original ones.
           esp() { fdisk -l -o Sectors,Type "$1" | awk '/EFI System/ {print $1}'; }
-          uefi() { grep 'El Torito boot img' "$1.layout" | awk '$5=="UEFI" {print $9}'; }
+          uefi() { grep 'El Torito boot img' "$1.layout" | awk '$7=="UEFI" {print $12}'; }
           echo "EFI partition sectors: original $(esp "$ISO_IN"), new $(esp out/cosmic-bootc-installer.iso)"
           test -n "$(esp "$ISO_IN")" && test "$(esp "$ISO_IN")" = "$(esp out/cosmic-bootc-installer.iso)"
           test "$(uefi "$ISO_IN")" = "$(uefi out/cosmic-bootc-installer.iso)"
