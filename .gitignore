@@ -1,4 +1,6 @@
 # Never commit the Secure Boot private key.
-keys/*.priv
 *.priv
+.cache/
+keys/*.priv
+out/
 output/

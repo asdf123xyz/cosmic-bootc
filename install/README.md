@@ -47,6 +47,15 @@ single internal disk and has no partitions at all. So a VM test needs:
 If the installer stops, the reason is printed in a banner, and is also in
 `/tmp/ks-pre.log`: press Ctrl+B then 2 for a shell, and run `cat /tmp/ks-pre.log`.
 
+## Building the ISO locally
+
+`install/build-iso.sh` is the same script CI runs. On Linux or WSL with
+`xorriso`, `curl` and `util-linux`:
+
+    install/build-iso.sh            # first run downloads the Fedora ISO (~2.8 GB, cached in .cache/)
+
+A rebuild then takes under a minute. The result is `out/cosmic-bootc-installer.iso`.
+
 ## Settings
 
 Set the timezone with a repository variable named `TIMEZONE` (e.g.

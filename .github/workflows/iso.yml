@@ -28,11 +28,6 @@ jobs:
 
       - uses: actions/checkout@v5
 
-      - name: Fill in settings
-        env:
-          TIMEZONE: ${{ vars.TIMEZONE || 'UTC' }}
-        run: sed -i "s|^timezone UTC$|timezone $TIMEZONE|" install/ks.cfg
-
       - name: Validate kickstart
         run: |
           # %pre writes /tmp/part.ks at install time; give the validator a sample.
@@ -42,78 +37,11 @@ jobs:
           sed -n '/^%pre/,/^%end/p' install/ks.cfg | sed '1d;$d' > /tmp/pre.sh
           bash -n /tmp/pre.sh
 
-      - name: Download and verify the Fedora ISO
-        run: |
-          base="https://dl.fedoraproject.org/pub/fedora/linux/releases/${FEDORA_VERSION}/COSMIC-Atomic/x86_64/iso"
-          listing="$(curl -fsSL "$base/")"
-          iso="$(grep -oE 'href="[^"]+\.iso"' <<<"$listing" | cut -d'"' -f2 | sort -uV | tail -n1)"
-          sums="$(grep -oE 'href="[^"]*CHECKSUM"' <<<"$listing" | cut -d'"' -f2 | sort -uV | tail -n1)"
-          if [[ -z "$iso" || -z "$sums" ]]; then
-            echo "Could not find the ISO or CHECKSUM in $base/:"; grep -oE 'href="[^"]+"' <<<"$listing"; exit 1
-          fi
-          echo "ISO: $iso  CHECKSUM: $sums"
-          curl -fsSL -o "/tmp/$sums" "$base/$sums"
-          curl -fL --retry 3 -o "/tmp/$iso" "https://download.fedoraproject.org/pub/fedora/linux/releases/${FEDORA_VERSION}/COSMIC-Atomic/x86_64/iso/$iso"
-          (cd /tmp && grep -F "($iso)" "$sums" | sha256sum -c -)
-          echo "ISO_IN=/tmp/$iso" >> "$GITHUB_ENV"
-
-      - name: Embed the kickstart
-        # Rebuild with xorriso "replay" so the original ISO's boot layout (GPT,
-        # appended EFI partition, El Torito) is kept byte-for-byte. Only the
-        # two grub.cfg files change and ks.cfg is added. (mkksiso regenerates
-        # the EFI partition, and some UEFI firmware then won't boot the USB.)
-        run: |
-          mkdir -p out
-          work="$(mktemp -d)"
-          vol="$(xorriso -indev "$ISO_IN" -pvd_info 2>/dev/null | sed -n "s/^Volume Id *: *'\{0,1\}\([^']*\)'\{0,1\}$/\1/p")"
-          test -n "$vol"; echo "Volume ID: $vol"
-          xorriso -osirrox on -indev "$ISO_IN" \
-            -extract /boot/grub2/grub.cfg "$work/bios.cfg" \
-            -extract /EFI/BOOT/grub.cfg   "$work/efi.cfg"
-          for f in "$work/bios.cfg" "$work/efi.cfg"; do
-            chmod u+w "$f"
-            # Add the kickstart to every boot entry, boot the plain install
-            # entry (no media check) by default, and shorten the timeout.
-            sed -i -E "s#(inst\.stage2=[^ ]+)#\1 inst.ks=hd:LABEL=${vol}:/ks.cfg#g" "$f"
-            sed -i -E 's/^set default=.*/set default="0"/; s/^set timeout=.*/set timeout=5/' "$f"
-            n="$(grep -c 'inst.ks=' "$f")"; echo "$f: $n entries with inst.ks"
-            test "$n" -gt 0
-          done
-          xorriso -indev "$ISO_IN" -outdev out/cosmic-bootc-installer.iso \
-            -boot_image any replay -padding 0 \
-            -map install/ks.cfg /ks.cfg \
-            -map "$work/bios.cfg" /boot/grub2/grub.cfg \
-            -map "$work/efi.cfg" /EFI/BOOT/grub.cfg
-          # xorriso leaves a few zero sectors after the backup GPT. Trim them
-          # (only if they really are zeros) so the image ends where the GPT says.
-          out=out/cosmic-bootc-installer.iso
-          last="$(xorriso -indev "$out" -report_system_area plain 2>/dev/null | awk '/GPT lba range/ {print $NF}')"
-          want=$(( (last + 1) * 512 )); have=$(stat -c %s "$out")
-          echo "GPT ends at byte $want, file is $have bytes"
-          if [ "$have" -gt "$want" ]; then
-            cmp -n $((have - want)) <(tail -c $((have - want)) "$out") /dev/zero
-            truncate -s "$want" "$out"
-          fi
-
-      - name: Check boot layout matches the original ISO
-        run: |
-          for f in "$ISO_IN" out/cosmic-bootc-installer.iso; do
-            echo "===== $f"
-            xorriso -indev "$f" -report_el_torito plain -report_system_area plain 2>/dev/null | tee "$f.layout" || true
-            fdisk -l "$f"
-          done
-          # The EFI partition and the UEFI El Torito image must be the original ones.
-          esp() { fdisk -l -o Sectors,Type "$1" | awk '/EFI System/ {print $1}'; }
-          uefi() { grep 'El Torito boot img' "$1.layout" | awk '$7=="UEFI" {print $12}'; }
-          echo "EFI partition sectors: original $(esp "$ISO_IN"), new $(esp out/cosmic-bootc-installer.iso)"
-          test -n "$(esp "$ISO_IN")" && test "$(esp "$ISO_IN")" = "$(esp out/cosmic-bootc-installer.iso)"
-          test "$(uefi "$ISO_IN")" = "$(uefi out/cosmic-bootc-installer.iso)"
-          if fdisk -l out/cosmic-bootc-installer.iso 2>&1 | grep -qi 'backup GPT table is not on the end'; then
-            echo "GPT backup header is not at the end of the image"; exit 1
-          fi
-          rm -f "$ISO_IN" "$ISO_IN.layout" out/*.layout
-          (cd out && sha256sum cosmic-bootc-installer.iso > cosmic-bootc-installer.iso.sha256)
-          ls -lh out
+      - name: Build the ISO
+        env:
+          TIMEZONE: ${{ vars.TIMEZONE || 'UTC' }}
+          CACHE: /tmp/iso-cache
+        run: bash install/build-iso.sh
 
       - uses: actions/upload-artifact@v4
         with:
