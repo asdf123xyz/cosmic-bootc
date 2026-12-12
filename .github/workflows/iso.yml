@@ -61,6 +61,22 @@ jobs:
         run: |
           mkdir -p out
           mkksiso --ks install/ks.cfg "$ISO_IN" out/cosmic-bootc-installer.iso
+
+      - name: Compare boot layout with the original ISO
+        run: |
+          for f in "$ISO_IN" out/cosmic-bootc-installer.iso; do
+            echo "===== $f"
+            xorriso -indev "$f" -report_el_torito plain -report_system_area plain 2>/dev/null || true
+            fdisk -l "$f" || true
+          done
+          echo "===== EFI image contents (original)"
+          off=$(fdisk -l -o Start,Type "$ISO_IN" | awk '/EFI/ {print $1; exit}')
+          if [ -n "$off" ]; then
+            dd if="$ISO_IN" of=/tmp/esp.img bs=512 skip="$off" count=40960 status=none
+            dnf -y -q install mtools >/dev/null
+            mdir -/ -i /tmp/esp.img :: || true
+            mtype -i /tmp/esp.img ::/EFI/BOOT/grub.cfg 2>/dev/null | head -20 || true
+          fi
           rm -f "$ISO_IN"
           (cd out && sha256sum cosmic-bootc-installer.iso > cosmic-bootc-installer.iso.sha256)
           ls -lh out
