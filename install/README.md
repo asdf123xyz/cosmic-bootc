@@ -35,6 +35,18 @@ Fedora COSMIC Atomic ISO.
 The installer log is on the new system at `/root/ks-post.log`, and the disk
 checks are logged at `/tmp/ks-pre.log` during install (press Alt+F2 for a shell).
 
+## Testing in a VM
+
+With no Windows on the machine, the installer uses a disk only if it's the
+single internal disk and has no partitions at all. So a VM test needs:
+
+- **EFI enabled** (VirtualBox: Settings → System → Enable EFI).
+- **One new, empty virtual disk** of 120 GB or more (dynamically allocated is fine).
+- **NAT networking** (the default), since the OS image is pulled during install.
+
+If the installer stops, the reason is printed in a banner, and is also in
+`/tmp/ks-pre.log`: press Ctrl+B then 2 for a shell, and run `cat /tmp/ks-pre.log`.
+
 ## Settings
 
 Set the timezone with a repository variable named `TIMEZONE` (e.g.
