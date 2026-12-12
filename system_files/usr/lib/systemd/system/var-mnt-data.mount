@@ -1,9 +1,16 @@
 [Unit]
 Description=Shared Windows/Linux data partition (games, models, audio)
+Documentation=file:///usr/share/workstation/README.md
 
 [Mount]
-What=/dev/disk/by-label/DATA
+# Created by 80-shared-data.rules for an NTFS partition labelled DATA (any case).
+What=/dev/disk/shared-data
 Where=/var/mnt/data
 Type=ntfs3
-Options=uid=1000,gid=1000,umask=0022,windows_names,prealloc,noatime
+# nofail: never holds up boot. If the partition is missing, /var/mnt/data is
+# just an empty folder; nothing waits on it.
+Options=uid=1000,gid=1000,umask=0022,windows_names,prealloc,noatime,nofail
 TimeoutSec=30
+
+[Install]
+WantedBy=multi-user.target

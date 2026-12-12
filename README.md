@@ -116,9 +116,20 @@ without sudo:
 
 ## Shared data partition
 
-Mounted at **`/var/mnt/data`** (bootc's `/mnt` is `/var/mnt`), found by the
-filesystem label **`DATA`**, NTFS via the `ntfs3` driver, owned by `asdf`.
-It is an automount, so a missing drive never delays boot. To use a different label or filesystem, edit `system_files/usr/lib/systemd/system/var-mnt-data.mount`.
+Mounted at **`/var/mnt/data`** (bootc's `/mnt` is `/var/mnt`). The image
+finds it by filesystem label: any **NTFS partition labelled `data`, in any
+letter case** (`DATA`, `Data`...). It's mounted with the `ntfs3` driver,
+owned by `asdf`, as soon as it appears, and with `nofail`, so a missing or
+renamed partition never hangs boot or programs: the folder is just empty.
+
+- The file manager is told to ignore that partition, so it isn't mounted a
+  second time under `/run/media`. Two mounts of one NTFS volume can corrupt it.
+- If Windows wasn't shut down cleanly (Fast Startup or hibernation on), ntfs3
+  refuses to mount it. Check with `journalctl -u var-mnt-data.mount`.
+- To use another label or filesystem, edit
+  `system_files/usr/lib/udev/rules.d/80-shared-data.rules` and
+  `system_files/usr/lib/systemd/system/var-mnt-data.mount`.
+
 Steam and Audacity get Flatpak access to it automatically.
 
 ## Install (dual boot)

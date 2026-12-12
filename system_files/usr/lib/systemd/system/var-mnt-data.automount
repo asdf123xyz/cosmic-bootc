@@ -1,9 +1,0 @@
-[Unit]
-Description=Automount the shared data partition
-
-[Automount]
-Where=/var/mnt/data
-TimeoutIdleSec=0
-
-[Install]
-WantedBy=local-fs.target

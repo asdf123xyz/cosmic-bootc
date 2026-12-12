@@ -120,7 +120,7 @@ chmod 0440 /etc/sudoers.d/90-asdf
 chmod 0755 /usr/bin/dev-update /usr/libexec/workstation-setup /usr/libexec/workstation-flatpaks /usr/libexec/windows-grub-entry
 
 systemctl enable workstation-setup.service workstation-flatpaks.service windows-grub-entry.service
-systemctl enable var-mnt-data.automount
+systemctl enable var-mnt-data.mount
 systemctl enable bootc-stage-updates.timer
 systemctl --global enable dev-container.service
 # The stock timer stages AND reboots. On a desktop we only stage; the update
