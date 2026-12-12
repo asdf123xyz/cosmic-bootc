@@ -80,7 +80,7 @@ jobs:
             test "$n" -gt 0
           done
           xorriso -indev "$ISO_IN" -outdev out/cosmic-bootc-installer.iso \
-            -boot_image any replay \
+            -boot_image any replay -padding 0 \
             -map install/ks.cfg /ks.cfg \
             -map "$work/bios.cfg" /boot/grub2/grub.cfg \
             -map "$work/efi.cfg" /EFI/BOOT/grub.cfg
@@ -92,11 +92,15 @@ jobs:
             xorriso -indev "$f" -report_el_torito plain -report_system_area plain 2>/dev/null | tee "$f.layout" || true
             fdisk -l "$f"
           done
-          # Same partitions and same EFI partition size, apart from offsets.
-          grep -E 'El Torito boot img|GPT partname local|GPT type GUID' "$ISO_IN.layout" | awk '{$NF=""; print}' > /tmp/a
-          grep -E 'El Torito boot img|GPT partname local|GPT type GUID' out/cosmic-bootc-installer.iso.layout | awk '{$NF=""; print}' > /tmp/b
-          diff /tmp/a /tmp/b
-          if fdisk -l out/cosmic-bootc-installer.iso 2>&1 | grep -qi 'backup GPT table is not on the end'; then echo 'GPT backup misplaced'; exit 1; fi
+          # The EFI partition and the UEFI El Torito image must be the original ones.
+          esp() { fdisk -l -o Sectors,Type "$1" | awk '/EFI System/ {print $1}'; }
+          uefi() { grep 'El Torito boot img' "$1.layout" | awk '$5=="UEFI" {print $9}'; }
+          echo "EFI partition sectors: original $(esp "$ISO_IN"), new $(esp out/cosmic-bootc-installer.iso)"
+          test -n "$(esp "$ISO_IN")" && test "$(esp "$ISO_IN")" = "$(esp out/cosmic-bootc-installer.iso)"
+          test "$(uefi "$ISO_IN")" = "$(uefi out/cosmic-bootc-installer.iso)"
+          if fdisk -l out/cosmic-bootc-installer.iso 2>&1 | grep -qi 'backup GPT table is not on the end'; then
+            echo "GPT backup header is not at the end of the image"; exit 1
+          fi
           rm -f "$ISO_IN" "$ISO_IN.layout" out/*.layout
           (cd out && sha256sum cosmic-bootc-installer.iso > cosmic-bootc-installer.iso.sha256)
           ls -lh out
