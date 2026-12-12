@@ -18,6 +18,9 @@ jobs:
       image: registry.fedoraproject.org/fedora:45
     permissions:
       contents: read
+    defaults:
+      run:
+        shell: bash -euo pipefail {0}
     steps:
       - name: Install tools
         run: dnf -y install lorax xorriso pykickstart curl git findutils
@@ -42,10 +45,12 @@ jobs:
         run: |
           base="https://dl.fedoraproject.org/pub/fedora/linux/releases/${FEDORA_VERSION}/COSMIC-Atomic/x86_64/iso"
           listing="$(curl -fsSL "$base/")"
-          iso="$(grep -oE 'Fedora-COSMIC-Atomic-ostree-x86_64-[0-9.-]+\.iso' <<<"$listing" | sort -uV | tail -n1)"
-          sums="$(grep -oE 'Fedora-COSMIC-Atomic-[0-9.-]+-x86_64-CHECKSUM' <<<"$listing" | sort -uV | tail -n1)"
-          test -n "$iso" && test -n "$sums"
-          echo "ISO: $iso"
+          iso="$(grep -oE 'href="[^"]+\.iso"' <<<"$listing" | cut -d'"' -f2 | sort -uV | tail -n1)"
+          sums="$(grep -oE 'href="[^"]*CHECKSUM"' <<<"$listing" | cut -d'"' -f2 | sort -uV | tail -n1)"
+          if [[ -z "$iso" || -z "$sums" ]]; then
+            echo "Could not find the ISO or CHECKSUM in $base/:"; grep -oE 'href="[^"]+"' <<<"$listing"; exit 1
+          fi
+          echo "ISO: $iso  CHECKSUM: $sums"
           curl -fsSL -o "/tmp/$sums" "$base/$sums"
           curl -fL --retry 3 -o "/tmp/$iso" "https://download.fedoraproject.org/pub/fedora/linux/releases/${FEDORA_VERSION}/COSMIC-Atomic/x86_64/iso/$iso"
           (cd /tmp && grep -F "($iso)" "$sums" | sha256sum -c -)
