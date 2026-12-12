@@ -84,6 +84,16 @@ jobs:
             -map install/ks.cfg /ks.cfg \
             -map "$work/bios.cfg" /boot/grub2/grub.cfg \
             -map "$work/efi.cfg" /EFI/BOOT/grub.cfg
+          # xorriso leaves a few zero sectors after the backup GPT. Trim them
+          # (only if they really are zeros) so the image ends where the GPT says.
+          out=out/cosmic-bootc-installer.iso
+          last="$(xorriso -indev "$out" -report_system_area plain 2>/dev/null | awk '/GPT lba range/ {print $NF}')"
+          want=$(( (last + 1) * 512 )); have=$(stat -c %s "$out")
+          echo "GPT ends at byte $want, file is $have bytes"
+          if [ "$have" -gt "$want" ]; then
+            cmp -n $((have - want)) <(tail -c $((have - want)) "$out") /dev/zero
+            truncate -s "$want" "$out"
+          fi
 
       - name: Check boot layout matches the original ISO
         run: |
