@@ -123,6 +123,12 @@ Steam and Audacity get Flatpak access to it automatically.
 
 ## Install (dual boot)
 
+**Hands-off:** use the installer ISO built from `install/ks.cfg`. It only uses
+unallocated space and never touches existing partitions. See
+[install/README.md](install/README.md).
+
+**Manual**, with the stock ISO:
+
 1. Prepare the disk (free space for Linux, `DATA` partition, Fast Startup off).
 2. Boot the official **Fedora COSMIC Atomic 45** ISO and choose manual (custom) partitioning. Never use automatic partitioning, `bootc install to-disk` or a kickstart that clears the disk: Windows shares this drive.
    - Existing EFI partition → mount at `/boot/efi`, **do not format**. It only holds the bootloader; kernels go to `/boot`.

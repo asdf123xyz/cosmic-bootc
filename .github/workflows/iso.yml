@@ -1,0 +1,67 @@
+name: build-installer-iso
+
+# Embeds install/ks.cfg into the official Fedora COSMIC Atomic ISO, giving a
+# USB installer that runs with no questions. The ISO holds no secrets.
+on:
+  push:
+    branches: [main]
+    paths: ["install/**", ".github/workflows/iso.yml"]
+  workflow_dispatch:
+
+env:
+  FEDORA_VERSION: "45"
+
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    container:
+      image: registry.fedoraproject.org/fedora:45
+    permissions:
+      contents: read
+    steps:
+      - name: Install tools
+        run: dnf -y install lorax xorriso pykickstart curl git findutils
+
+      - uses: actions/checkout@v5
+
+      - name: Fill in settings
+        env:
+          TIMEZONE: ${{ vars.TIMEZONE || 'UTC' }}
+        run: sed -i "s|^timezone UTC$|timezone $TIMEZONE|" install/ks.cfg
+
+      - name: Validate kickstart
+        run: |
+          # %pre writes /tmp/part.ks at install time; give the validator a sample.
+          printf 'ignoredisk --only-use=nvme0n1\nclearpart --none\npart /boot/efi --onpart=nvme0n1p1 --noformat --fstype=efi\npart /boot --fstype=ext4 --size=1024 --ondisk=nvme0n1\npart btrfs.01 --fstype=btrfs --size=1 --grow --ondisk=nvme0n1\nbtrfs none --label=fedora btrfs.01\nbtrfs / --subvol --name=root LABEL=fedora\nbtrfs /var --subvol --name=var LABEL=fedora\n' > /tmp/part.ks
+          ksvalidator -v F${FEDORA_VERSION} install/ks.cfg
+          # Syntax-check the %pre script.
+          sed -n '/^%pre/,/^%end/p' install/ks.cfg | sed '1d;$d' > /tmp/pre.sh
+          bash -n /tmp/pre.sh
+
+      - name: Download and verify the Fedora ISO
+        run: |
+          base="https://dl.fedoraproject.org/pub/fedora/linux/releases/${FEDORA_VERSION}/COSMIC-Atomic/x86_64/iso"
+          listing="$(curl -fsSL "$base/")"
+          iso="$(grep -oE 'Fedora-COSMIC-Atomic-ostree-x86_64-[0-9.-]+\.iso' <<<"$listing" | sort -uV | tail -n1)"
+          sums="$(grep -oE 'Fedora-COSMIC-Atomic-[0-9.-]+-x86_64-CHECKSUM' <<<"$listing" | sort -uV | tail -n1)"
+          test -n "$iso" && test -n "$sums"
+          echo "ISO: $iso"
+          curl -fsSL -o "/tmp/$sums" "$base/$sums"
+          curl -fL --retry 3 -o "/tmp/$iso" "https://download.fedoraproject.org/pub/fedora/linux/releases/${FEDORA_VERSION}/COSMIC-Atomic/x86_64/iso/$iso"
+          (cd /tmp && grep -F "($iso)" "$sums" | sha256sum -c -)
+          echo "ISO_IN=/tmp/$iso" >> "$GITHUB_ENV"
+
+      - name: Embed the kickstart
+        run: |
+          mkdir -p out
+          mkksiso --ks install/ks.cfg "$ISO_IN" out/cosmic-bootc-installer.iso
+          rm -f "$ISO_IN"
+          (cd out && sha256sum cosmic-bootc-installer.iso > cosmic-bootc-installer.iso.sha256)
+          ls -lh out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cosmic-bootc-installer
+          path: out/
+          compression-level: 0
+          retention-days: 14
