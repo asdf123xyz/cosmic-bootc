@@ -1,0 +1,12 @@
+[Unit]
+Description=Install the workstation's Flatpak apps
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/workstation-flatpaks
+TimeoutStartSec=1h
+
+[Install]
+WantedBy=multi-user.target

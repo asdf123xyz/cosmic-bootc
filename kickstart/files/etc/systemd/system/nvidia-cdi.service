@@ -1,0 +1,11 @@
+[Unit]
+Description=Generate NVIDIA CDI spec so Podman containers can use the GPU
+After=systemd-modules-load.service
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/nvidia-smi -L
+ExecStart=/usr/bin/nvidia-ctk cdi generate --output=/var/run/cdi/nvidia.yaml
+
+[Install]
+WantedBy=multi-user.target

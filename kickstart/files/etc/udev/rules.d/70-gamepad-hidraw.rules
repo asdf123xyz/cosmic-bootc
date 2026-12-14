@@ -1,0 +1,7 @@
+# Third-party PlayStation-style pads that Valve's steam-devices rules miss.
+# Without hidraw access Steam falls back to SDL, treats the pad as a generic
+# controller and may not create the virtual Xbox pad that games read, so the
+# pad works in Steam's UI but not in games.
+# PDP / Victrix (vendor 0e6f), USB and Bluetooth.
+KERNEL=="hidraw*", ATTRS{idVendor}=="0e6f", MODE="0660", TAG+="uaccess"
+KERNEL=="hidraw*", KERNELS=="*0E6F:*", MODE="0660", TAG+="uaccess"

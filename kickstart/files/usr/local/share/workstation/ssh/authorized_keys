@@ -1,0 +1,2 @@
+# Public keys allowed to SSH in as asdf, one per line. Public keys only.
+# ssh-ed25519 AAAA... user@laptop

@@ -1,0 +1,8 @@
+# The shared Windows/Linux data partition: any NTFS partition labelled
+# "data" in any letter case (DATA, Data, data...).
+# - /dev/disk/shared-data: a stable name for mnt-data.mount.
+# - UDISKS_IGNORE: keep the file manager from mounting it a second time
+#   (through ntfs-3g) while it's mounted at /mnt/data. Two mounts of one
+#   NTFS volume can corrupt it.
+SUBSYSTEM=="block", ENV{ID_FS_TYPE}=="ntfs", ENV{ID_FS_LABEL}=="[Dd][Aa][Tt][Aa]", \
+  SYMLINK+="disk/shared-data", ENV{UDISKS_IGNORE}="1"
