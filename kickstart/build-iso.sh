@@ -2,7 +2,8 @@
 # Build the hands-off installer ISO: the official Fedora Everything netinstall
 # ISO with kickstart/ks.cfg (plus kickstart/files/) embedded. The install
 # pulls the COSMIC spin's packages from the Fedora mirrors. Runs on any Linux
-# (or WSL) with xorriso, curl, tar and util-linux; CI runs this same script.
+# with lorax (mkksiso), xorriso, mtools, curl, tar and util-linux, e.g. Fedora
+# or Fedora on WSL. CI runs this same script.
 #
 #   kickstart/build-iso.sh                  # download (cached) + build
 #   kickstart/build-iso.sh path/to/netinst.iso
@@ -47,7 +48,7 @@ work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
 render_ks "$work/files-post.ks"
 [ "${1:-}" = "--ks-only" ] && exit 0
 
-for t in xorriso curl fdisk sha256sum cmp; do
+for t in mkksiso xorriso mtype curl fdisk sha256sum cmp; do
   command -v "$t" >/dev/null || { echo "missing tool: $t"; exit 1; }
 done
 mkdir -p "$CACHE"
@@ -71,45 +72,25 @@ if [ -z "$iso_in" ]; then
 fi
 echo "Base ISO: $iso_in"
 
-### 3. Boot menus: point every install entry at the kickstart ##################
-vol="$(xorriso -indev "$iso_in" -pvd_info 2>/dev/null | sed -n "s/^Volume Id *: *'\{0,1\}\([^']*\)'\{0,1\}$/\1/p")"
-[ -n "$vol" ] || { echo "could not read the ISO volume ID"; exit 1; }
-xorriso -osirrox on -indev "$iso_in" \
-  -extract /boot/grub2/grub.cfg "$work/bios.cfg" \
-  -extract /EFI/BOOT/grub.cfg   "$work/efi.cfg" 2>/dev/null
-for f in "$work/bios.cfg" "$work/efi.cfg"; do
-  chmod u+w "$f"
-  sed -i -E "s#(inst\.stage2=[^ ]+)#\1 inst.ks=hd:LABEL=${vol}:/ks.cfg ${EXTRA_ARGS}#g" "$f"
-  sed -i -E 's/^set default=.*/set default="0"/; s/^set timeout=.*/set timeout=5/' "$f"
-  [ "$(grep -c 'inst.ks=' "$f")" -gt 0 ] || { echo "no boot entries patched in $f"; exit 1; }
-done
-echo "--- patched boot entry:"; grep -m1 'inst.ks=' "$work/efi.cfg"
-
-### 4. Rebuild, replaying the original boot layout exactly ####################
+### 3. Embed the kickstart with mkksiso (Fedora's lorax package) #############
+# mkksiso patches every boot menu, including the copy inside the EFI boot
+# image that UEFI USB boots actually read (editing only the ISO's own
+# grub.cfg is not enough).
 rm -f "$OUT"
-xorriso -indev "$iso_in" -outdev "$OUT" \
-  -boot_image any replay -padding 0 \
-  -map out/ks.cfg       /ks.cfg \
-  -map "$work/bios.cfg" /boot/grub2/grub.cfg \
-  -map "$work/efi.cfg"  /EFI/BOOT/grub.cfg 2>&1 | grep -E 'FAILURE|SORRY|WARNING' || true
+mkksiso --ks out/ks.cfg -c "$EXTRA_ARGS" "$iso_in" "$OUT"
 
-# xorriso leaves zero sectors after the backup GPT; trim so the image ends
-# where the GPT says it does.
-last="$(xorriso -indev "$OUT" -report_system_area plain 2>/dev/null | awk '/GPT lba range/ {print $NF}')"
-if [ -n "$last" ]; then
-  want=$(( (last + 1) * 512 )); have=$(stat -c %s "$OUT")
-  if [ "$have" -gt "$want" ]; then
-    cmp -n $((have - want)) <(tail -c $((have - want)) "$OUT") /dev/zero
-    truncate -s "$want" "$OUT"
-  fi
-fi
-
-### 5. Check the boot layout matches the original #############################
-esp()  { fdisk -l -o Sectors,Type "$1" 2>/dev/null | awk '/EFI System/ {print $1}'; }
-uefi() { xorriso -indev "$1" -report_el_torito plain 2>/dev/null | awk '$7=="UEFI" {print $12}'; }
-[ -n "$(esp "$iso_in")" ] && [ "$(esp "$iso_in")" = "$(esp "$OUT")" ] || { echo "EFI partition differs"; exit 1; }
-[ "$(uefi "$iso_in")" = "$(uefi "$OUT")" ] || { echo "UEFI El Torito image differs"; exit 1; }
-if fdisk -l "$OUT" 2>&1 | grep -qi 'backup GPT table is not on the end'; then echo "GPT backup misplaced"; exit 1; fi
+### 4. Check that a UEFI boot from USB really gets the kickstart ##############
+# Pull the EFI partition out of the hybrid image and read its grub.cfg.
+read -r start sectors < <(fdisk -l -o Start,Sectors,Type "$OUT" 2>/dev/null | awk '/EFI System/ {print $1, $2; exit}')
+[ -n "${start:-}" ] || { echo "no EFI partition in $OUT"; exit 1; }
+dd if="$OUT" of="$work/esp.img" bs=512 skip="$start" count="$sectors" status=none
+mtype -i "$work/esp.img" ::/EFI/BOOT/grub.cfg > "$work/esp-grub.cfg"
+grep -q 'inst.ks=' "$work/esp-grub.cfg" || { echo "EFI partition's grub.cfg has no inst.ks"; exit 1; }
+echo "--- EFI partition boot entry:"; grep -m1 'inst.ks=' "$work/esp-grub.cfg"
+xorriso -osirrox on -indev "$OUT" -extract /EFI/BOOT/grub.cfg "$work/iso-grub.cfg" 2>/dev/null
+grep -q 'inst.ks=' "$work/iso-grub.cfg" || { echo "ISO grub.cfg has no inst.ks"; exit 1; }
+xorriso -osirrox on -indev "$OUT" -extract /ks.cfg "$work/ks-check.cfg" 2>/dev/null
+cmp -s "$work/ks-check.cfg" out/ks.cfg || { echo "ks.cfg on the ISO differs"; exit 1; }
 
 (cd out && sha256sum "$(basename "$OUT")" > "$(basename "$OUT").sha256")
 ls -lh "$OUT"

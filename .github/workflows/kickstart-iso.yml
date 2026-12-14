@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-24.04
     container:
       image: registry.fedoraproject.org/fedora:45
+      options: --privileged   # in case mkksiso needs to loop-mount the EFI boot image
     permissions:
       contents: read
     defaults:
@@ -26,7 +27,7 @@ jobs:
         shell: bash -euo pipefail {0}
     steps:
       - name: Install tools
-        run: dnf -y install xorriso pykickstart curl git tar gzip coreutils util-linux diffutils ShellCheck
+        run: dnf -y install lorax mtools xorriso pykickstart curl git tar gzip coreutils util-linux diffutils ShellCheck
 
       - uses: actions/checkout@v5
 

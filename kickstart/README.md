@@ -118,13 +118,17 @@ again. Btrfs snapshots before upgrades (snapper) are worth adding.
   limits, PipeWire config, udev rules, systemd units, scripts).
 - `build-iso.sh`: renders `out/ks.cfg` (the template with `files/` embedded)
   and builds `out/fedora-cosmic-installer.iso` from the official Fedora
-  Everything netinstall ISO. `--ks-only` renders the kickstart only.
+  Everything netinstall ISO with `mkksiso`, then checks that the EFI boot
+  partition's menu really points at the kickstart. `--ks-only` renders the kickstart only.
 - `../.github/workflows/kickstart-iso.yml`: validates the kickstart and
   builds the ISO on every change.
 
 ## Building the ISO locally
 
-On Linux or WSL with `xorriso`, `curl`, `tar` and `util-linux`:
+On Fedora (or Fedora on WSL), as root or with sudo:
+
+    sudo dnf install lorax mtools xorriso curl
+
 
     kickstart/build-iso.sh     # first run downloads the netinstall ISO (~1 GB, cached in .cache/)
 
