@@ -23,6 +23,7 @@ the PC. Nothing here depends on it.
 | 1Password app + CLI, VS Code | Vendor repos, so `dnf upgrade` updates them |
 | Vim, Emacs, git, git-lfs, gcc/g++, clang, lldb, gdb, make, cmake, ninja, rustup, uv, just, jq | Fedora packages, on the host |
 | Rust CLI tools: ripgrep, fd, bat, eza, zoxide, delta, hyperfine, tokei, dust, dua, atuin; jaq, csvlens, bottom, starship, tealdeer | Fedora packages; the last five from each project's GitHub release into `/usr/local/bin` (refresh by re-downloading) |
+| GNOME Keyring (+ Seahorse "Passwords and Keys") as the password store, unlocked at login | Replaces KDE Wallet: removed if nothing needs it, otherwise disabled. `files/usr/local/libexec/use-gnome-keyring` does it; run it with sudo on an existing install, then log out and in |
 | Podman, podman-compose, Distrobox, libvirt/QEMU, virt-manager | Fedora packages |
 | rclone + iCloud Drive mount unit | See "iCloud" in the [main README](../README.md#icloud) (paths are the same) |
 | Discord, Slack, Audacity, Chromium, ProtonUp-Qt, qpwgraph, Flatseal, COSMIC Tweaks | Flatpaks from Flathub, installed on first boot (`files/usr/local/share/workstation/flatpaks.list`) |
