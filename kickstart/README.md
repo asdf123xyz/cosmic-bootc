@@ -13,7 +13,7 @@ the PC. Nothing here depends on it.
 
 | Item | How |
 |---|---|
-| COSMIC desktop, Firefox, LibreOffice, printing, multimedia | `@^cosmic-desktop-environment`, the COSMIC spin's package set |
+| COSMIC desktop, Firefox, LibreOffice, printing, multimedia | `@^cosmic-desktop-environment`, the COSMIC spin's package set. It's a network install: every package comes from the Fedora/RPM Fusion mirrors and their updates repos, so the system is current on first boot |
 | NVIDIA driver (open kernel modules), CUDA driver libs, `nvidia-smi`, nvtop | RPM Fusion `akmod-nvidia`. The module is built during install, and akmods rebuilds it on every kernel update |
 | NVIDIA Container Toolkit | NVIDIA's repo. `nvidia-cdi.service` writes the CDI spec each boot, so Podman containers can use any GPU |
 | CUDA toolkit (nvcc), Python ML stacks | Not on the host: use containers (`docker.io/nvidia/cuda:*-devel`) or a distrobox. NVIDIA's own Fedora CUDA repo usually lags Fedora's compiler |
@@ -25,7 +25,7 @@ the PC. Nothing here depends on it.
 | Rust CLI tools: ripgrep, fd, bat, eza, zoxide, delta, hyperfine, tokei, dust, dua, atuin; jaq, csvlens, bottom, starship, tealdeer | Fedora packages; the last five from each project's GitHub release into `/usr/local/bin` (refresh by re-downloading) |
 | Podman, podman-compose, Distrobox, libvirt/QEMU, virt-manager | Fedora packages |
 | rclone + iCloud Drive mount unit | See "iCloud" in the [main README](../README.md#icloud) (paths are the same) |
-| Discord, Slack, Audacity, Chromium, ProtonUp-Qt, qpwgraph, Flatseal | Flatpaks from Flathub, installed on first boot (`files/usr/local/share/workstation/flatpaks.list`) |
+| Discord, Slack, Audacity, Chromium, ProtonUp-Qt, qpwgraph, Flatseal, COSMIC Tweaks | Flatpaks from Flathub, installed on first boot (`files/usr/local/share/workstation/flatpaks.list`) |
 
 User `asdf` gets passwordless sudo and the groups `wheel audio video render kvm libvirt dialout gamemode`.
 

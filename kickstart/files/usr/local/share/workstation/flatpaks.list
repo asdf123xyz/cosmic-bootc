@@ -7,3 +7,4 @@ net.davidotek.pupgui2          # ProtonUp-Qt: install GE-Proton etc.
 org.rncbc.qpwgraph             # PipeWire patchbay for audio routing
 org.chromium.Chromium
 com.github.tchx84.Flatseal     # Flatpak permissions editor
+dev.edfloreshz.CosmicTweaks    # COSMIC Tweaks: themes, panel and dock layouts
