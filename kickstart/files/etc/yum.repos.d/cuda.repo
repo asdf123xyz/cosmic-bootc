@@ -1,0 +1,12 @@
+# NVIDIA's CUDA toolkit (nvcc, cuBLAS, ...). Only the toolkit: the driver
+# comes from RPM Fusion (akmod-nvidia), so NVIDIA's driver packages are
+# excluded here and can never replace it.
+# NVIDIA had no CUDA packages for Fedora 45 yet (Dec 2026), so this uses the
+# Fedora 44 repo. Switch both "fedora44" to "fedora45" once it has them.
+[cuda]
+name=NVIDIA CUDA toolkit (fedora44)
+baseurl=https://developer.download.nvidia.com/compute/cuda/repos/fedora44/x86_64
+enabled=1
+gpgcheck=1
+gpgkey=https://developer.download.nvidia.com/compute/cuda/repos/fedora44/x86_64/D42D0685.pub
+excludepkgs=cuda-drivers* nvidia-driver* nvidia-kmod* kmod-nvidia* dkms-nvidia* nvidia-open* nvidia-modprobe nvidia-persistenced nvidia-settings nvidia-xconfig nvidia-libXNVCtrl* libnvidia-cfg* libnvidia-gpucomp* libnvidia-ml* libnvidia-fbc* xorg-x11-drv-nvidia*

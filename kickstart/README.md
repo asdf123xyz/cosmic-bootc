@@ -16,7 +16,7 @@ the PC. Nothing here depends on it.
 | COSMIC desktop, Firefox, LibreOffice, printing, multimedia | `@^cosmic-desktop-environment`, the COSMIC spin's package set. It's a network install: every package comes from the Fedora/RPM Fusion mirrors and their updates repos, so the system is current on first boot |
 | NVIDIA driver (open kernel modules), CUDA driver libs, `nvidia-smi`, nvtop | RPM Fusion `akmod-nvidia`. The module is built during install, and akmods rebuilds it on every kernel update |
 | NVIDIA Container Toolkit | NVIDIA's repo. `nvidia-cdi.service` writes the CDI spec each boot, so Podman containers can use any GPU |
-| CUDA toolkit (nvcc), Python ML stacks | Not on the host: use containers (`docker.io/nvidia/cuda:*-devel`) or a distrobox. NVIDIA's own Fedora CUDA repo usually lags Fedora's compiler |
+| CUDA toolkit 13 (nvcc, cuBLAS, ...) in `/usr/local/cuda`, on PATH | NVIDIA's CUDA repo, toolkit only (`cuda-toolkit-13`): its driver packages are excluded, so the driver stays RPM Fusion's. Uses NVIDIA's Fedora 44 repo until a Fedora 45 one has CUDA. Python ML stacks still belong in containers or venvs |
 | Steam (native RPM), steam-devices, gamemode | RPM Fusion nonfree. Native rather than Flatpak, because Flatpak Steam on COSMIC didn't pass Steam Input to some games |
 | Full ffmpeg codecs | `ffmpeg-free` swapped for RPM Fusion's `ffmpeg` |
 | Real-time audio | Kernel args `preempt=full threadirqs`, rtprio/memlock limits for `@audio`, PipeWire small-buffer config, JACK compatibility |
