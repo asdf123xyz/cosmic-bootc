@@ -27,7 +27,7 @@ RC
   fi
 fi
 
-# 2. PAM: unlock the login keyring at the COSMIC login screen, and keep its
+# 2. PAM: unlock the "login" keyring at the COSMIC login screen, and keep its
 #    password in step when you run passwd. The leading "-" makes PAM skip a
 #    missing module instead of failing the login.
 pam_file() {  # copy a vendor file from /usr/lib/pam.d to /etc/pam.d if needed
@@ -35,19 +35,23 @@ pam_file() {  # copy a vendor file from /usr/lib/pam.d to /etc/pam.d if needed
   if [[ ! -e "$f" && -e "/usr/lib/pam.d/$1" ]]; then cp "/usr/lib/pam.d/$1" "$f"; fi
   [[ -e "$f" ]] && echo "$f"
 }
-if greeter="$(pam_file cosmic-greeter)"; then
-  sed -i -E 's/^([^#].*pam_kwallet[0-9]*\.so.*)$/# \1  # use-gnome-keyring/' "$greeter"
-  if ! grep -q 'pam_gnome_keyring.so' "$greeter"; then
+# COSMIC's login screen is a greetd greeter: your session's PAM service is
+# "greetd" (cosmic-greeter's own file only covers the greeter and lock screen).
+patched=0
+for svc in greetd cosmic-greeter; do
+  f="$(pam_file "$svc")" || continue
+  sed -i -E 's/^([^#].*pam_kwallet[0-9]*\.so.*)$/# \1  # use-gnome-keyring/' "$f"
+  if ! grep -q 'pam_gnome_keyring.so' "$f"; then
     # auth line after the last existing auth line; session line at the end.
     awk '{ lines[NR]=$0; if ($1 ~ /^-?auth$/) last=NR }
          END { for (i=1;i<=NR;i++) { print lines[i];
                  if (i==last) print "-auth       optional     pam_gnome_keyring.so" } }' \
-      "$greeter" > "$greeter.new" && mv "$greeter.new" "$greeter"
-    echo "-session    optional     pam_gnome_keyring.so auto_start" >> "$greeter"
+      "$f" > "$f.new" && cat "$f.new" > "$f" && rm -f "$f.new"
+    echo "-session    optional     pam_gnome_keyring.so auto_start" >> "$f"
   fi
-else
-  echo "WARNING: no cosmic-greeter PAM file; the keyring won't unlock at login." >&2
-fi
+  if [[ "$svc" == greetd ]]; then patched=1; fi
+done
+((patched)) || echo "WARNING: no greetd PAM file; the keyring won't unlock at login." >&2
 if pw="$(pam_file passwd)" && ! grep -q 'pam_gnome_keyring.so' "$pw"; then
   echo "-password  optional     pam_gnome_keyring.so use_authtok" >> "$pw"
 fi
