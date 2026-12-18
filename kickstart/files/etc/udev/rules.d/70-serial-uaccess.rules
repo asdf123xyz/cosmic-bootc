@@ -1,0 +1,4 @@
+# USB serial adapters and dev boards (FTDI/CH340/CP210x = ttyUSB*, CDC-ACM =
+# ttyACM*): give the user logged in at the seat read/write access, with no
+# group membership needed. This also covers Chromium's Web Serial API.
+SUBSYSTEM=="tty", KERNEL=="ttyUSB[0-9]*|ttyACM[0-9]*", TAG+="uaccess"

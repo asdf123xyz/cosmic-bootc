@@ -1,0 +1,66 @@
+name: build-kickstart-iso
+
+# Embeds kickstart/ks.cfg (and kickstart/files/) into the official Fedora
+# Everything netinstall ISO, giving a USB installer for Fedora COSMIC that
+# runs with no questions. The ISO holds no secrets.
+on:
+  push:
+    branches: [main]
+    paths: ["kickstart/**", ".github/workflows/kickstart-iso.yml"]
+  pull_request:
+    paths: ["kickstart/**", ".github/workflows/kickstart-iso.yml"]
+  workflow_dispatch:
+
+env:
+  FEDORA_VERSION: "45"
+
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    container:
+      image: registry.fedoraproject.org/fedora:45
+      options: --privileged   # in case mkksiso needs to loop-mount the EFI boot image
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash -euo pipefail {0}
+    steps:
+      - name: Install tools
+        run: dnf -y install lorax mtools xorriso pykickstart curl git tar gzip coreutils util-linux diffutils ShellCheck
+
+      - uses: actions/checkout@v5
+
+      - name: Render and validate the kickstart
+        env:
+          TIMEZONE: ${{ vars.TIMEZONE || 'America/New_York' }}
+        run: |
+          bash kickstart/build-iso.sh --ks-only
+          # %pre writes /tmp/part.ks at install time; check both of its shapes.
+          printf '%s\n' 'ignoredisk --only-use=nvme0n1' 'clearpart --list=nvme0n1p5,nvme0n1p6' \
+            'part /boot/efi --onpart=nvme0n1p1 --noformat --fstype=efi' \
+            'part /boot --fstype=ext4 --size=1024 --ondisk=nvme0n1' \
+            'part btrfs.01 --fstype=btrfs --size=1 --grow --ondisk=nvme0n1' \
+            'btrfs none --label=fedora btrfs.01' 'btrfs / --subvol --name=root LABEL=fedora' \
+            'btrfs /home --subvol --name=home LABEL=fedora' > /tmp/part.ks
+          ksvalidator -v F${FEDORA_VERSION} out/ks.cfg
+          sed -i 's/^clearpart .*/clearpart --none/' /tmp/part.ks
+          ksvalidator -v F${FEDORA_VERSION} out/ks.cfg
+          # Syntax-check every %pre/%post script.
+          awk '/^%(pre|post)/ {n++; f="/tmp/script" n ".sh"; print "#!/bin/bash" > f; next}
+               /^%end/ {f=""} f {print > f}' out/ks.cfg
+          for s in /tmp/script*.sh; do bash -n "$s"; done
+          shellcheck -S warning /tmp/script*.sh kickstart/build-iso.sh kickstart/files/usr/local/libexec/*
+
+      - name: Build the ISO
+        env:
+          TIMEZONE: ${{ vars.TIMEZONE || 'America/New_York' }}
+          CACHE: /tmp/iso-cache
+        run: bash kickstart/build-iso.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fedora-cosmic-installer
+          path: out/
+          compression-level: 0
+          retention-days: 14

@@ -1,0 +1,18 @@
+[Unit]
+Description=Mount iCloud Drive at ~/iCloud (rclone)
+Documentation=https://rclone.org/iclouddrive/
+# Does nothing until you've run `rclone config` and created a remote named "icloud".
+ConditionPathExists=%h/.config/rclone/rclone.conf
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=notify
+ExecStartPre=/usr/bin/mkdir -p %h/iCloud
+ExecStart=/usr/bin/rclone mount icloud: %h/iCloud --vfs-cache-mode full --vfs-cache-max-size 20G
+ExecStop=/usr/bin/fusermount3 -u %h/iCloud
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target

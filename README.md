@@ -1,5 +1,10 @@
 # cosmic-bootc: a Fedora COSMIC workstation image
 
+> **Now installing with a kickstart instead.** The PC is moving to regular
+> Fedora COSMIC (dnf/rpm) installed by the hands-off USB installer in
+> [`kickstart/`](kickstart/README.md). The bootc image below still builds,
+> but is no longer the recommended install.
+
 A Fedora 45 image built on the official **COSMIC Atomic** bootc image, with
 NVIDIA (RPM Fusion), real-time-friendly audio, 1Password, dev tools and
 virtualization baked in. GitHub Actions rebuilds it daily and pushes it to

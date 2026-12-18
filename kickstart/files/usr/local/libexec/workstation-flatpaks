@@ -1,0 +1,15 @@
+#!/usr/bin/bash
+# Installs any missing Flatpaks from flatpaks.list. Runs each boot; safe to re-run.
+set -euo pipefail
+flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak remote-modify --system --enable --no-filter flathub || true
+
+sed 's/#.*//' /usr/local/share/workstation/flatpaks.list | awk 'NF {print $1}' | while read -r app; do
+  flatpak info --system "$app" &>/dev/null || flatpak install --system -y --noninteractive flathub "$app"
+done
+
+# Let Audacity see the shared data partition. (Steam is the native RPM, so
+# it needs no Flatpak permissions.)
+flatpak override --system --filesystem=/mnt/data org.audacityteam.Audacity
+# Web Serial: Chromium needs the raw /dev nodes and udev's device database.
+flatpak override --system --device=all --filesystem=/run/udev:ro org.chromium.Chromium

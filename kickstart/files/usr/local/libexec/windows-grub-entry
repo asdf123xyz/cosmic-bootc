@@ -1,0 +1,33 @@
+#!/usr/bin/bash
+# Adds a "Windows" entry to the GRUB menu without depending on os-prober.
+# Fedora's grub.cfg sources /boot/grub2/custom.cfg at boot (/etc/grub.d/41_custom),
+# so no grub2-mkconfig run is needed. Our block sits between markers, so
+# anything else in that file is kept, and it is rewritten if the ESP's UUID
+# ever changes.
+set -euo pipefail
+CFG=/boot/grub2/custom.cfg
+EFI=/EFI/Microsoft/Boot/bootmgfw.efi
+[[ -f "/boot/efi$EFI" ]] || exit 0
+uuid="$(lsblk -no UUID "$(findmnt -no SOURCE /boot/efi)")"
+[[ -n "$uuid" ]] || exit 1
+
+block="### BEGIN workstation windows ###
+menuentry 'Windows' --id=windows {
+  insmod part_gpt
+  insmod fat
+  insmod chain
+  search --no-floppy --fs-uuid --set=root $uuid
+  chainloader $EFI
+}
+### END workstation windows ###"
+
+current="$(sed -n '/### BEGIN workstation windows ###/,/### END workstation windows ###/p' "$CFG" 2>/dev/null || true)"
+[[ "$current" == "$block" ]] && exit 0
+
+tmp="$(mktemp)"
+[[ -f "$CFG" ]] && sed '/### BEGIN workstation windows ###/,/### END workstation windows ###/d' "$CFG" > "$tmp"
+printf '%s\n' "$block" >> "$tmp"
+install -m 0600 "$tmp" "$CFG"
+rm -f "$tmp"
+# Fedora hides the menu when it thinks only one OS is installed; always show it.
+grub2-editenv - unset menu_auto_hide || true
