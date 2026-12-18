@@ -9,13 +9,13 @@
 #   kickstart/build-iso.sh path/to/netinst.iso
 #   kickstart/build-iso.sh --ks-only        # just write out/ks.cfg
 #
-# Env: FEDORA_VERSION (45), TIMEZONE (UTC), CACHE (.cache),
+# Env: FEDORA_VERSION (45), TIMEZONE (America/New_York), CACHE (.cache),
 #      EXTRA_ARGS: extra kernel args for the installer boot entries.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 FEDORA_VERSION="${FEDORA_VERSION:-45}"
-TIMEZONE="${TIMEZONE:-UTC}"
+TIMEZONE="${TIMEZONE:-America/New_York}"
 CACHE="${CACHE:-.cache}"
 # Keep nouveau/nova off the NVIDIA card during install: on new GPUs they can
 # hang or blank the screen. The installed OS blacklists them too.

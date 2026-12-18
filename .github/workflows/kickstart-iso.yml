@@ -33,7 +33,7 @@ jobs:
 
       - name: Render and validate the kickstart
         env:
-          TIMEZONE: ${{ vars.TIMEZONE || 'UTC' }}
+          TIMEZONE: ${{ vars.TIMEZONE || 'America/New_York' }}
         run: |
           bash kickstart/build-iso.sh --ks-only
           # %pre writes /tmp/part.ks at install time; check both of its shapes.
@@ -54,7 +54,7 @@ jobs:
 
       - name: Build the ISO
         env:
-          TIMEZONE: ${{ vars.TIMEZONE || 'UTC' }}
+          TIMEZONE: ${{ vars.TIMEZONE || 'America/New_York' }}
           CACHE: /tmp/iso-cache
         run: bash kickstart/build-iso.sh
 

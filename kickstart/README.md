@@ -135,10 +135,20 @@ On Fedora (or Fedora on WSL), as root or with sudo:
 
 ## Settings
 
-Set the timezone with a repository variable named `TIMEZONE` (e.g.
-`America/New_York`) under Settings → Secrets and variables → Actions →
-Variables. It defaults to UTC. The hardware clock is kept in local time, as
-Windows expects.
+The time zone comes from a repository variable named `TIMEZONE` (Settings →
+Secrets and variables → Actions → Variables), defaulting to
+`America/New_York`. Set it to yours before building: the hardware clock is
+kept in **local time**, as Windows expects, so a wrong time zone here makes
+Windows' clock wrong by the difference.
+
+To change it after install: `sudo timedatectl set-timezone Area/City`, check
+`timedatectl` says `RTC in local TZ: yes`, then in Windows use Settings →
+Time & language → Date & time → Sync now once.
+
+Alternative: make Windows keep the hardware clock in UTC instead (registry
+`HKLM\System\CurrentControlSet\Control\TimeZoneInformation`, DWORD
+`RealTimeIsUniversal` = 1, then reboot) and on Linux run
+`sudo timedatectl set-local-rtc 0`. Either way works; just don't mix them.
 
 ## Testing in a VM
 
