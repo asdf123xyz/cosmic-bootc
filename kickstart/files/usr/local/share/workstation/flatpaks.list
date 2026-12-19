@@ -8,3 +8,4 @@ org.rncbc.qpwgraph             # PipeWire patchbay for audio routing
 org.chromium.Chromium
 com.github.tchx84.Flatseal     # Flatpak permissions editor
 dev.edfloreshz.CosmicTweaks    # COSMIC Tweaks: themes, panel and dock layouts
+it.mijorus.gearlever          # Gear Lever: install AppImages with icons and menu entries
