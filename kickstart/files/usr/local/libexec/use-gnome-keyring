@@ -1,0 +1,59 @@
+#!/usr/bin/bash
+# Make GNOME Keyring the desktop's password store (Secret Service) instead of
+# KDE Wallet, and unlock it at login with your login password.
+# Run as root. Safe to re-run. The kickstart runs it during install; on an
+# installed system: sudo /usr/local/libexec/use-gnome-keyring, then log out
+# and back in.
+set -euo pipefail
+
+dnf -y install gnome-keyring gnome-keyring-pam seahorse
+
+# 1. KDE Wallet: remove it if nothing else needs it, otherwise switch it off.
+mapfile -t kw < <(rpm -qa --qf '%{NAME}\n' | grep -i kwallet || true)
+if ((${#kw[@]})); then
+  if rpm -e --test "${kw[@]}" 2>/dev/null; then
+    dnf -y remove "${kw[@]}"
+  else
+    echo "Other packages need KDE Wallet (${kw[*]}); keeping it installed but disabled."
+    install -d /etc/xdg
+    cat > /etc/xdg/kwalletrc <<'RC'
+# Disabled in favour of GNOME Keyring (use-gnome-keyring).
+[Wallet]
+Enabled=false
+
+[org.freedesktop.secrets]
+apiEnabled=false
+RC
+  fi
+fi
+
+# 2. PAM: unlock the "login" keyring at the COSMIC login screen, and keep its
+#    password in step when you run passwd. The leading "-" makes PAM skip a
+#    missing module instead of failing the login.
+pam_file() {  # copy a vendor file from /usr/lib/pam.d to /etc/pam.d if needed
+  local f="/etc/pam.d/$1"
+  if [[ ! -e "$f" && -e "/usr/lib/pam.d/$1" ]]; then cp "/usr/lib/pam.d/$1" "$f"; fi
+  [[ -e "$f" ]] && echo "$f"
+}
+# COSMIC's login screen is a greetd greeter: your session's PAM service is
+# "greetd" (cosmic-greeter's own file only covers the greeter and lock screen).
+patched=0
+for svc in greetd cosmic-greeter; do
+  f="$(pam_file "$svc")" || continue
+  sed -i -E 's/^([^#].*pam_kwallet[0-9]*\.so.*)$/# \1  # use-gnome-keyring/' "$f"
+  if ! grep -q 'pam_gnome_keyring.so' "$f"; then
+    # auth line after the last existing auth line; session line at the end.
+    awk '{ lines[NR]=$0; if ($1 ~ /^-?auth$/) last=NR }
+         END { for (i=1;i<=NR;i++) { print lines[i];
+                 if (i==last) print "-auth       optional     pam_gnome_keyring.so" } }' \
+      "$f" > "$f.new" && cat "$f.new" > "$f" && rm -f "$f.new"
+    echo "-session    optional     pam_gnome_keyring.so auto_start" >> "$f"
+  fi
+  if [[ "$svc" == greetd ]]; then patched=1; fi
+done
+((patched)) || echo "WARNING: no greetd PAM file; the keyring won't unlock at login." >&2
+if pw="$(pam_file passwd)" && ! grep -q 'pam_gnome_keyring.so' "$pw"; then
+  echo "-password  optional     pam_gnome_keyring.so use_authtok" >> "$pw"
+fi
+restorecon /etc/pam.d/* /etc/xdg/kwalletrc 2>/dev/null || true
+echo "GNOME Keyring is set up. Log out and back in to use it."

@@ -1,0 +1,3 @@
+# Build NVIDIA's open kernel modules: required for RTX 50xx and supported on
+# Turing (RTX 20xx) and newer. akmods reads this on every kernel update.
+%_with_kmod_nvidia_open 1
