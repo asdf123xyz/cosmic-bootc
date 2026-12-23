@@ -51,7 +51,7 @@ only on that disk:
 Before deleting anything it prints the partitions it is about to remove and
 **waits 60 seconds. Power off in that time to cancel.**
 
-New layout in the freed space: 1 GiB ext4 `/boot`, and btrfs for the rest with
+New layout in the freed space: 2 GiB ext4 `/boot` (dnf keeps two kernels), and btrfs for the rest with
 `root` (`/`) and `home` (`/home`) subvolumes. Swap is Fedora's default zram.
 
 ## Use it
